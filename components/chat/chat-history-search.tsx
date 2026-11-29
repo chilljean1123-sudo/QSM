@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CalendarDays, FileSearch, Search, X } from "lucide-react";
 import { loadChatMessages, loadChatSessions, loadChatContacts, type ChatMessage } from "@/lib/chat-storage";
+import { resolveSessionCharacterIdentity } from "@/lib/character-id-contract";
 import { loadCharacters } from "@/lib/character-storage";
 
 type HistoryKind = "all" | "text" | "image" | "video" | "audio" | "file" | "rich";
@@ -25,6 +26,25 @@ function previewOf(message: ChatMessage): string {
     return ({ image: "图片消息", video: "视频消息", audio: "音频 / 语音消息", file: "文件或附件", rich: "卡片 / 特殊消息", text: "文本消息" } as const)[kind];
 }
 
+/**
+ * 会话展示名。必须按规范角色身份解析：历史/后台流程可能把 ChatContact.id
+ * 写进 session.contactId，直接用 contactId 查名字会退化成「未命名角色私聊」。
+ */
+function resolveSessionDisplayName(
+    session: ReturnType<typeof loadChatSessions>[number],
+    resolvedCharacterId: string | null,
+    contactNames: Map<string, string>,
+    characterNames: Map<string, string>,
+): string {
+    if (session.isGroup) return session.groupName?.trim() || "未命名群聊";
+    return session.alias?.trim()
+        || contactNames.get(resolvedCharacterId || "")?.trim()
+        || characterNames.get(resolvedCharacterId || "")?.trim()
+        || contactNames.get(session.contactId)?.trim()
+        || characterNames.get(session.contactId)?.trim()
+        || "未命名角色私聊";
+}
+
 export function ChatHistorySearch({ onClose, onJump, fixedSessionId }: {
     onClose: () => void;
     onJump: (sessionId: string, messageId: string) => void;
@@ -41,16 +61,22 @@ export function ChatHistorySearch({ onClose, onJump, fixedSessionId }: {
         const sessions = loadChatSessions();
         const contacts = loadChatContacts();
         const characters = loadCharacters();
-        // 联系人通过 characterId 关联会话，而不是 contact.id；角色档案作为第二层兜底。
-        const contactNames = new Map(contacts.map(contact => [contact.characterId, contact.nickname || ""]));
+        // 联系人同时按 characterId 和 contact.id 建索引，兼容历史「contact_...」会话引用。
+        const contactNames = new Map<string, string>();
+        for (const contact of contacts) {
+            const name = contact.nickname || "";
+            contactNames.set(contact.characterId, name);
+            contactNames.set(contact.id, name);
+        }
         const characterNames = new Map(characters.map(character => [character.id, character.name]));
-        const getSessionName = (session: ReturnType<typeof loadChatSessions>[number]) => {
-            if (session.isGroup) return session.groupName?.trim() || "未命名群聊";
-            return session.alias?.trim()
-                || contactNames.get(session.contactId)?.trim()
-                || characterNames.get(session.contactId)?.trim()
-                || "未命名角色私聊";
-        };
+        const characterIds = new Set(characters.map(character => character.id));
+        const getSessionName = (session: ReturnType<typeof loadChatSessions>[number]) =>
+            resolveSessionDisplayName(
+                session,
+                session.isGroup ? null : resolveSessionCharacterIdentity(session, contacts, characterIds),
+                contactNames,
+                characterNames,
+            );
         const names = new Map(sessions.map(session => [session.id, getSessionName(session)]));
         const needle = query.trim().toLocaleLowerCase();
         const start = from ? new Date(from + "T00:00:00").getTime() : -Infinity;
@@ -93,7 +119,20 @@ export function ChatHistorySearch({ onClose, onJump, fixedSessionId }: {
                 <label style={labelStyle}><span><CalendarDays size={12} style={{ display: "inline", marginRight: 4 }} />开始日期</span><input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} style={inputStyle} /></label>
                 <label style={labelStyle}><span><CalendarDays size={12} style={{ display: "inline", marginRight: 4 }} />结束日期</span><input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} style={inputStyle} /></label>
             </div>
-            {!fixedSessionId && <label style={labelStyle}><span>聊天对象</span><select value={sessionFilter} onChange={e => setSessionFilter(e.target.value)} style={inputStyle}><option value="all">所有聊天</option>{loadChatSessions().map(session => <option key={session.id} value={session.id}>{session.isGroup ? session.groupName?.trim() || "未命名群聊" : session.alias?.trim() || loadChatContacts().find(contact => contact.characterId === session.contactId)?.nickname?.trim() || loadCharacters().find(character => character.id === session.contactId)?.name?.trim() || "未命名角色私聊"}</option>)}</select></label>}
+            {!fixedSessionId && (() => {
+                const sessions = loadChatSessions();
+                const contacts = loadChatContacts();
+                const characters = loadCharacters();
+                const contactNames = new Map<string, string>();
+                for (const contact of contacts) {
+                    const name = contact.nickname || "";
+                    contactNames.set(contact.characterId, name);
+                    contactNames.set(contact.id, name);
+                }
+                const characterNames = new Map(characters.map(character => [character.id, character.name]));
+                const characterIds = new Set(characters.map(character => character.id));
+                return <label style={labelStyle}><span>聊天对象</span><select value={sessionFilter} onChange={e => setSessionFilter(e.target.value)} style={inputStyle}><option value="all">所有聊天</option>{sessions.map(session => <option key={session.id} value={session.id}>{resolveSessionDisplayName(session, session.isGroup ? null : resolveSessionCharacterIdentity(session, contacts, characterIds), contactNames, characterNames)}</option>)}</select></label>;
+            })()}
             <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}><div style={{ display: "flex", flex: 1, minWidth: 0, gap: 7, overflowX: "auto", paddingBottom: 2 }}>{kinds.map(item => <button key={item.id} type="button" onClick={() => setKind(item.id)} style={{ whiteSpace: "nowrap", borderRadius: 999, padding: "7px 11px", border: "1px solid var(--c-border, #e7dce3)", background: kind === item.id ? "var(--c-text-title, #52525b)" : "var(--c-card, #fff)", color: kind === item.id ? "#fff" : "var(--c-text, #332832)", fontSize: 12 }}>{item.label}</button>)}</div><button type="button" onClick={() => { setQuery(""); setFrom(""); setTo(""); setKind("all"); if (!fixedSessionId) setSessionFilter("all"); }} style={{ flexShrink: 0, border: "1px solid var(--c-border, #e7dce3)", background: "var(--c-card, #fff)", color: "var(--c-subtext, #80717e)", borderRadius: 999, padding: "7px 10px", fontSize: 11 }}>重置</button></div>
         </div>
         <div style={{ padding: "10px 14px", fontSize: 12, opacity: .72 }}>{hits.length ? `找到 ${hits.length} 条记录${hits.length === 300 ? "（仅展示最新 300 条，请缩小筛选范围）" : ""}` : "没有符合条件的记录"}</div>

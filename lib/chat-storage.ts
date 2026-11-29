@@ -1519,12 +1519,15 @@ export function saveChatSessions(sessions: ChatSession[]) {
 export function createOrGetSession(contactId: string): ChatSession {
     const sessions = loadChatSessions();
     const characterId = resolveSessionCharacterId({ contactId });
-    const existing = sessions.find(s => s.contactId === contactId || (characterId && s.characterId === characterId));
+    // 会话引用统一落成 Character.id：调用方可能传 ChatContact.id（contact_...），
+    // 若原样存进 contactId，会建出一个首页列表和名字解析都匹配不上的「游离会话」。
+    const sessionRef = characterId || contactId;
+    const existing = sessions.find(s => s.contactId === sessionRef || (characterId && s.characterId === characterId));
     if (existing) return existing;
 
     const newSession: ChatSession = {
         id: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        contactId,
+        contactId: sessionRef,
         ...(characterId ? { characterId } : {}),
         unreadCount: 0,
         updatedAt: new Date().toISOString(),

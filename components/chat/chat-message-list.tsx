@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useSyncExternalStore } from "react";
 import { ChevronLeft, SlidersHorizontal } from "lucide-react";
 import { CHAT_MESSAGE_PUSHED_EVENT, loadChatSessions, loadChatContacts, ChatSession, createOrGetSession, createGroupSession, pushChatMessage, addChatContact, loadChatMessages, getLastVisibleSessionMessage, getChatMessagePreview } from "@/lib/chat-storage";
+import { resolveSessionCharacterIdentity } from "@/lib/character-id-contract";
 import { loadCharacters } from "@/lib/character-storage";
 import { Character } from "@/lib/character-types";
 import { resolveUserIdentity, USER_IDENTITIES_UPDATED_EVENT } from "@/lib/settings-storage";
@@ -288,21 +289,32 @@ export function ChatMessageList({ onCloseApp, onOpenHistorySearch, activeSession
                 </div>
                 <div className="px-5 pt-2 flex flex-col">
                     {(() => {
-                            const contactIds = new Set(loadChatContacts().map(c => c.characterId));
+                            const contacts = loadChatContacts();
+                            const contactIds = new Set(contacts.map(c => c.characterId));
+                            // 兼容历史/后台流程建出的会话：contactId 可能还是 ChatContact.id。
+                            const contactRefIds = new Set(contacts.map(c => c.id));
                             const allChars = loadCharacters();
+                            const characterIds = new Set(allChars.map(c => c.id));
+                            // 用规范身份解析会话（contactId → Character.id），列表过滤和取名都基于它。
+                            const resolveId = (s: ChatSession) => s.isGroup ? null : resolveSessionCharacterIdentity(s, contacts, characterIds);
                             const keyword = listFilter.trim().toLowerCase();
                             const showMascot = mascotSettings.chatEnabled
                                 && listTab !== "group"
                                 && (!keyword || (mascotSettings.nickname || "AI助手").toLowerCase().includes(keyword));
                             const regularItems = [...sessions]
                             .filter(s => {
-                                if (!(s.isGroup || contactIds.has(s.contactId))) return false;
+                                const resolvedCharacterId = resolveId(s);
+                                const belongsToContact = s.isGroup
+                                    || contactIds.has(s.contactId)
+                                    || contactRefIds.has(s.contactId)
+                                    || Boolean(resolvedCharacterId && contactIds.has(resolvedCharacterId));
+                                if (!belongsToContact) return false;
                                 if (!hasSessionListContent(s.id)) return false;
                                 if (listTab === "private" && s.isGroup) return false;
                                 if (listTab === "group" && !s.isGroup) return false;
                                 if (!keyword) return true;
                                 if (s.isGroup) return (s.groupName || "群聊").toLowerCase().includes(keyword);
-                                const name = s.alias || allChars.find(c => c.id === s.contactId)?.name || "";
+                                const name = s.alias || allChars.find(c => c.id === (resolvedCharacterId || s.contactId))?.name || "";
                                 return name.toLowerCase().includes(keyword);
                             })
                             .sort((a, b) => {
@@ -314,7 +326,7 @@ export function ChatMessageList({ onCloseApp, onOpenHistorySearch, activeSession
                             })
                             .map(s => (
                                 <div key={s.id}>
-                                    <SessionItem session={s} onSelect={() => onSelectSession(s)} isPinned={!!s.isPinned} />
+                                    <SessionItem session={s} characterId={resolveId(s)} onSelect={() => onSelectSession(s)} isPinned={!!s.isPinned} />
                                 </div>
                             ));
                             if (!showMascot && regularItems.length === 0) {
@@ -756,9 +768,10 @@ function ContactPicker({ onClose, onSelect }: { onClose: () => void; onSelect: (
     );
 }
 
-function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, onSelect: () => void, isPinned?: boolean }) {
+function SessionItem({ session, characterId, onSelect, isPinned }: { session: ChatSession, characterId?: string | null, onSelect: () => void, isPinned?: boolean }) {
     const chars = loadCharacters();
-    const character = chars.find(c => c.id === session.contactId);
+    // 优先用会话的规范角色身份；contactId 可能是历史 ChatContact.id，不能直接拿来查角色。
+    const character = chars.find(c => c.id === (characterId || session.contactId));
     const lastVisibleMessage = getLastVisibleSessionMessage(session.id);
     const lastOfflineTurn = getLastChatOfflineTurn(session.id);
     // 线下记录比线上消息新时（含只在线下聊过的会话），列表展示线下摘要
