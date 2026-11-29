@@ -15,6 +15,17 @@
   background: transparent;
 }
 
+/*
+ * 底栏显隐由应用状态独占：进入聊天室（data-room-active）或子页面（data-tabbar-hidden）时必须隐藏。
+ * 插件/自定义 CSS 常用 `.chat-tab-bar { display: flex !important }` 改底栏，而组件只设置了
+ * 内联 display:none —— 内联样式压不过 !important，于是聊天室里「原生底栏」又冒出来。
+ * 这里用更高优先级 + !important 兜底，保证状态隐藏永远赢。
+ */
+.chat-app[data-room-active] > .chat-tab-bar,
+.chat-app[data-tabbar-hidden] > .chat-tab-bar {
+  display: none !important;
+}
+
 .sticker-delete-confirm-overlay,
 .sticker-delete-confirm-dialog,
 .sticker-batch-import-overlay,
