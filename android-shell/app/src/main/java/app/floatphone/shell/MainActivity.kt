@@ -1191,6 +1191,13 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
+            // Native WebView must use the page viewport instead of its legacy 980px
+            // desktop layout/overview scale; otherwise the phone shell is rendered
+            // as a small centered simulator with black borders.
+            useWideViewPort = false
+            loadWithOverviewMode = false
+            setInitialScale(100)
+            textZoom = 100
             mediaPlaybackRequiresUserGesture = false
             // 一起看本地解析服务通常是 http://127.0.0.1:8765；页面是 https，
             // WebView 默认会把这种混合内容拦掉，导致本地解析永远走不到。
@@ -1482,9 +1489,15 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
     }
 
     private fun hideSystemStatusBar() {
+        // The shell is a true edge-to-edge app. Hiding only the status bar leaves
+        // a navigation-bar strip on some Android devices, which makes the WebView
+        // appear letterboxed instead of filling the physical display.
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.statusBars())
+            hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
         }
     }
 
