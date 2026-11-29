@@ -35,18 +35,18 @@ jobs:
         env:
           NEXT_PUBLIC_SELF_HOSTED_MODE: true
           SUPABASE_URL: https://wfmkzyhroqdwjslpapld.supabase.co
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmbWt6eWhyb3Fkd2pzbHBhcGxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDU4NDcsImV4cCI6MjExMTMyMTg0N30.GpkAoGcHGvZngTLq0t3kTVtlLJwh2Lu4WnyfilHPhXc
           NEXT_PUBLIC_SUPABASE_URL: https://wfmkzyhroqdwjslpapld.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmbWt6eWhyb3Fkd2pzbHBhcGxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDU4NDcsImV4cCI6MjExMTMyMTg0N30.GpkAoGcHGvZngTLq0t3kTVtlLJwh2Lu4WnyfilHPhXc
         run: npm run build
 
       - name: Prepare Cloudflare Worker
         env:
           NEXT_PUBLIC_SELF_HOSTED_MODE: true
           SUPABASE_URL: https://wfmkzyhroqdwjslpapld.supabase.co
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmbWt6eWhyb3Fkd2pzbHBhcGxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDU4NDcsImV4cCI6MjExMTMyMTg0N30.GpkAoGcHGvZngTLq0t3kTVtlLJwh2Lu4WnyfilHPhXc
           NEXT_PUBLIC_SUPABASE_URL: https://wfmkzyhroqdwjslpapld.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmbWt6eWhyb3Fkd2pzbHBhcGxkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDU4NDcsImV4cCI6MjExMTMyMTg0N30.GpkAoGcHGvZngTLq0t3kTVtlLJwh2Lu4WnyfilHPhXc
         run: npx opennextjs-cloudflare build
 
       - name: Deploy Worker
