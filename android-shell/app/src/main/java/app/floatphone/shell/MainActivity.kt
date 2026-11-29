@@ -1191,11 +1191,13 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            // Native WebView must use the page viewport instead of its legacy 980px
-            // desktop layout/overview scale; otherwise the phone shell is rendered
-            // as a small centered simulator with black borders.
-            useWideViewPort = false
-            loadWithOverviewMode = false
+            // 必须开启 wide viewport 模式，WebView 才会采用页面 <meta name="viewport">
+            // 的 width=device-width（= 手机 CSS 视口宽）。若为 false，WebView 会忽略
+            // viewport meta、按约 980px 的桌面宽排版再整体缩小，于是页面被当成桌面端：
+            // phone-shell.css 的 max-width:500px 媒体查询永远不命中，界面缩成居中的
+            // 「手机样机」并出现黑边。loadWithOverviewMode 同理，让页面按视口宽度适配。
+            useWideViewPort = true
+            loadWithOverviewMode = true
             textZoom = 100
             mediaPlaybackRequiresUserGesture = false
             // 一起看本地解析服务通常是 http://127.0.0.1:8765；页面是 https，
@@ -1204,7 +1206,9 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
             allowFileAccess = false
             userAgentString = "$userAgentString FloatShell/$VERSION"
         }
-        webView.setInitialScale(100)
+        // 不要再调用 setInitialScale(100)：它把初始缩放锁成 1:1，覆盖按 DPR 的自动适配，
+        // 会让整页按物理像素宽排版后再缩放到屏幕，同样是「缩小版」。交给 wide viewport
+        // + meta viewport 自行决定初始缩放即可。
         CookieManager.getInstance().setAcceptCookie(true)
         // The app embeds cross-site video players (notably Bilibili's official iframe).
         // Third-party cookies must be permitted for those embeds to retain supported session state.
