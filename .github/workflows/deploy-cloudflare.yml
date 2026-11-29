@@ -31,7 +31,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build and deploy
+      - name: Build Next.js application
+        run: npm run build
+
+      - name: Prepare Cloudflare Worker
+        run: npx opennextjs-cloudflare build
+
+      - name: Deploy Worker
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
