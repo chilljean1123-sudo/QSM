@@ -1042,7 +1042,7 @@
 }
 
 /* 窄屏统一采用流式尺寸，不为单一设计稿宽度建立专用断点。 */
-@media (hover: none) {
+@media (max-width: 500px) and (pointer: coarse) {
   .icon-grid,
   .dock {
     --slot-size: clamp(48px, calc((100vw - 96px) / 4), 66px);
