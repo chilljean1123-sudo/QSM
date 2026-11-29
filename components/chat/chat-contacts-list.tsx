@@ -58,7 +58,6 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     const [mascotAvatarUrl, setMascotAvatarUrl] = useState(mascotSettings.avatarImage || DEFAULT_MASCOT_AVATAR);
 
     const identity = useMemo(() => resolveUserIdentity(), []);
-    const chars = useMemo(() => loadCharacters(), []);
     const deferredContactFilter = useDeferredValue(contactFilter);
     const bodyRef = useRef<HTMLDivElement>(null);
     const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -101,6 +100,9 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     }
 
     const refresh = useCallback(() => {
+        // 每次刷新都重新读角色库：角色可能在别的 App 里刚导入/改名，
+        // 用挂载时的旧快照会让通讯录和“添加朋友”永远看不到新卡。
+        const chars = loadCharacters();
         const rawContacts = loadChatContacts();
         const enriched = rawContacts.map(c => ({
             ...c,
@@ -124,7 +126,12 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
         refresh();
         const handler = () => refresh();
         window.addEventListener("friend-requests-updated", handler);
-        return () => window.removeEventListener("friend-requests-updated", handler);
+        // 角色库变化（导入/编辑/删除）也要刷新，否则新卡不会出现在通讯录里。
+        window.addEventListener("characters-updated", handler);
+        return () => {
+            window.removeEventListener("friend-requests-updated", handler);
+            window.removeEventListener("characters-updated", handler);
+        };
     }, [refresh]);
 
     /** Group contacts by pinyin initial */
@@ -179,7 +186,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     };
 
     const getCharForRequest = (req: FriendRequest) =>
-        chars.find(c => c.id === req.characterId);
+        loadCharacters().find(c => c.id === req.characterId);
 
     return (
         <div className="relative flex-1 h-full">
@@ -454,7 +461,11 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                     <button
                                         className="menu-item"
                                         onClick={() => {
-                                            const found = chars.find(c => c.wechatID === addQuery.trim() || c.id === addQuery.trim());
+                                            const query = addQuery.trim();
+                                            const chars = loadCharacters();
+                                            // 微信号/角色 id 精确命中优先；也支持按角色名搜索。
+                                            const found = chars.find(c => c.wechatID === query || c.id === query)
+                                                || chars.find(c => (c.name || "").toLowerCase().includes(query.toLocaleLowerCase()));
                                             setAddResult(found || null);
                                         }}
                                     >
