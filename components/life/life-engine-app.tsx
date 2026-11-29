@@ -10,7 +10,7 @@ import {
 import type { Character } from "@/lib/character-types";
 import { loadCharacters } from "@/lib/character-storage";
 import { hydrateKvDb } from "@/lib/kv-db";
-import { addChatContact, createOrGetSession, hydrateChatStorage, loadChatContacts, loadChatMessages, loadChatSessions, resolveSessionCharacterId, type ChatMessage, type ChatSession } from "@/lib/chat-storage";
+import { createOrGetSession, hydrateChatStorage, loadChatContacts, loadChatMessages, loadChatSessions, resolveSessionCharacterId, type ChatMessage, type ChatSession } from "@/lib/chat-storage";
 import { generateOfflineChatCompletion } from "@/lib/chat-engine";
 import { extractDsmlToolCalls } from "@/lib/dsml-tool-calls";
 import { executeToolCalls, formatToolResults } from "@/lib/tool-executor";
@@ -74,14 +74,10 @@ const INITIAL_LOCATIONS: LifeLocation[] = [
 ];
 const id = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 function createLifeChatSession(characterId: string, characterName: string): ChatSession {
-  // Always bind life operations to a persisted direct-chat session. Resolve the
-  // ChatContact.id separately from Character.id so downstream push jobs can map it.
-  let contact = loadChatContacts().find(item => item.characterId === characterId);
-  if (!contact) {
-    addChatContact(characterId);
-    contact = loadChatContacts().find(item => item.characterId === characterId);
-  }
-  const session = createOrGetSession(contact?.id || characterId);
+  // 后台生活/日程流程只复用会话，绝不隐式加好友。
+  // 加好友必须由用户显式操作（通讯录「添加朋友」或接受好友申请），
+  // 否则新建角色卡后角色会自动出现在聊天通讯录里。
+  const session = createOrGetSession(characterId);
   return session.alias === characterName ? session : { ...session, alias: characterName };
 }
 
