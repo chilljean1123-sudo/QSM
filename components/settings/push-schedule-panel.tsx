@@ -16,6 +16,7 @@ import {
     fetchScheduledJobs,
     stopCharacterScheduledActivity,
 } from "@/lib/push-bailout-client";
+import { resetCloudBreaker } from "@/lib/cloud-circuit-breaker";
 import { isPersonalPushCloudActive } from "@/lib/personal-push-cloud";
 import { describeScheduledJobs, type ScheduledJobRow } from "@/lib/push-schedule-view";
 
@@ -42,7 +43,8 @@ export function PushSchedulePanel() {
     // 那一刻父组件的值还是旧的，面板就会一直显示「未启用」。
     const [cloudActive, setCloudActive] = useState(true);
 
-    const reload = useCallback(async () => {
+    const reload = useCallback(async (manualRetry = false) => {
+        if (manualRetry) resetCloudBreaker("push");
         setLoading(true);
         setError("");
         setCloudActive(isPersonalPushCloudActive());
@@ -121,7 +123,7 @@ export function PushSchedulePanel() {
                 <button
                     type="button"
                     className="ui-btn ui-btn-outline shrink-0"
-                    onClick={() => void reload()}
+                    onClick={() => void reload(true)}
                     disabled={loading}
                 >
                     {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} strokeWidth={2} />}
