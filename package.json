@@ -28,7 +28,10 @@
     "test:dsml": "node scripts/test-dsml-tool-calls.mjs",
     "test:stickers": "node scripts/test-sticker-pack-png.mjs",
     "test:wallet-planning": "node scripts/test-wallet-planning.mjs",
-    "test:playful-app-lock": "node scripts/test-playful-app-lock.mjs"
+    "test:playful-app-lock": "node scripts/test-playful-app-lock.mjs",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@gltf-transform/functions": "^4.4.1",
@@ -83,7 +86,9 @@
     "eslint": "^9.17.0",
     "eslint-config-next": "^15.1.0",
     "tailwindcss": "^4.2.1",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "@opennextjs/cloudflare": "latest",
+    "wrangler": "latest"
   },
   "overrides": {
     "postcss": "^8.5.23"
