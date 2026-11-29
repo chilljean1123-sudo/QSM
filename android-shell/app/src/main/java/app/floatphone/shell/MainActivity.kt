@@ -1196,7 +1196,6 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
             // as a small centered simulator with black borders.
             useWideViewPort = false
             loadWithOverviewMode = false
-            setInitialScale(100)
             textZoom = 100
             mediaPlaybackRequiresUserGesture = false
             // 一起看本地解析服务通常是 http://127.0.0.1:8765；页面是 https，
@@ -1205,6 +1204,7 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
             allowFileAccess = false
             userAgentString = "$userAgentString FloatShell/$VERSION"
         }
+        webView.setInitialScale(100)
         CookieManager.getInstance().setAcceptCookie(true)
         // The app embeds cross-site video players (notably Bilibili's official iframe).
         // Third-party cookies must be permitted for those embeds to retain supported session state.
