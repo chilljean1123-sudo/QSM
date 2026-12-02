@@ -1155,6 +1155,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                 />
                 <div className="chat-input-actions">
                     <label
+                        data-chat-action="image"
                         className="ui-bare-btn text-[var(--c-text)]"
                         aria-disabled={chat.isThinking || pendingImages.length >= 4}
                         title={pendingImages.length >= 4 ? "最多 4 张图" : "添加图片"}
@@ -1177,6 +1178,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                     </label>
                     <button
                         type="button"
+                        data-chat-action="emoji"
                         onClick={() => setShowEmojiPanel((prev) => !prev)}
                         className="ui-bare-btn text-[var(--c-text)]"
                         aria-label="表情"
@@ -1185,6 +1187,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                     </button>
                     <button
                         type="button"
+                        data-chat-action="send"
                         onClick={() => void handleSend()}
                         disabled={!chat.isThinking && !inputText.trim() && pendingImages.length === 0}
                         className="ui-bare-btn text-[var(--c-text)]"
@@ -1201,6 +1204,7 @@ export function MascotChatRoom({ onBack, onDeleted }: MascotChatRoomProps) {
                     </button>
                     <button
                         type="button"
+                        data-chat-action="ai"
                         onClick={() => void handleGenerateReply()}
                         disabled={!canGenerateReply}
                         className="ui-bare-btn text-[var(--c-text)]"

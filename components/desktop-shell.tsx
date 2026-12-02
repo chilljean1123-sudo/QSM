@@ -3,6 +3,7 @@
 import { Component, memo, useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 
 import { updateStatusBarTone } from "@/lib/bg-tone";
+import { normalizeLegacyChatActionCSS } from "@/lib/css-scoper";
 import { loadDeviceCompatibilitySettings } from "@/lib/device-compatibility";
 import { startDiaryEntryTimerService, stopDiaryEntryTimerService } from "@/lib/diary-entry-timer-service";
 import { startFollowUpService, stopFollowUpService } from "@/lib/follow-up-service";
@@ -2388,7 +2389,7 @@ export function DesktopShell({ initialThemeProfile, initialThemeAssets }: Deskto
       node.setAttribute("data-source", "user-custom");
     }
     const css = draftTheme.globalCustomCSS || "";
-    node.textContent = css;
+    node.textContent = normalizeLegacyChatActionCSS(css);
     // Always re-append to ensure it's the LAST stylesheet in <head>
     document.head.appendChild(node);
   }, [draftTheme.globalCustomCSS]);

@@ -21,6 +21,55 @@ export function extractCssImports(raw: string): { imports: string[]; css: string
   return { imports, css };
 }
 
+const LEGACY_CHAT_ACTIONS: Record<string, string> = {
+  "1": "offline",
+  "2": "emoji",
+  "3": "sticker",
+  "4": "plus",
+  "5": "send",
+  "6": "ai",
+};
+
+/**
+ * Older shared chat themes identified input actions by their child index. Adding
+ * the voice-strip button shifted every following index, so an old "AI" icon can
+ * end up on the send button and native icons can be hidden on the wrong action.
+ *
+ * Translate only selectors rooted at `.chat-input-actions`; nth-child rules in
+ * message bubbles, menus and animations keep their original meaning. New themes
+ * should target `data-chat-action` directly.
+ */
+function normalizeLegacyChatActionSelector(selector: string): string {
+  if (!selector.includes(".chat-input-actions")) return selector;
+
+  const actionSelector = /(\.chat-input-actions\b(?:(?!\.chat-input-actions)[\s\S])*?(?:>\s*button|\.ui-bare-btn))\s*:(nth-child|nth-of-type)\(\s*(-n\s*\+\s*3|[1-6])\s*\)/gi;
+
+  return selector.replace(actionSelector, (_match, prefix: string, _kind: string, rawIndex: string) => {
+    const compactIndex = rawIndex.replace(/\s+/g, "").toLowerCase();
+    if (compactIndex === "-n+3") {
+      return `${prefix}:is([data-chat-action="offline"], [data-chat-action="emoji"], [data-chat-action="sticker"])`;
+    }
+    const action = LEGACY_CHAT_ACTIONS[compactIndex];
+    return action ? `${prefix}[data-chat-action="${action}"]` : _match;
+  });
+}
+
+/** Apply the legacy toolbar migration to an otherwise unscoped stylesheet. */
+export function normalizeLegacyChatActionCSS(raw: string): string {
+  if (!raw || !raw.includes(".chat-input-actions")) return raw;
+
+  // Only rule preludes are changed. Declarations (including data-URI icons) are
+  // returned byte-for-byte so imported visual designs remain intact.
+  return raw.replace(/([^{}]+)(\{)/g, (match, prelude: string, brace: string) => {
+    if (!prelude.includes(".chat-input-actions")) return match;
+    const normalized = prelude
+      .split(",")
+      .map((selector) => normalizeLegacyChatActionSelector(selector))
+      .join(",");
+    return normalized + brace;
+  });
+}
+
 /**
  * Scope raw CSS so every rule selector is prefixed with a scope selector.
  * - `body` / `html` / `:root` selectors are replaced with the scope selector.
@@ -130,6 +179,7 @@ export function scopeSessionCSS(raw: string, scopeSelector: string): string {
 
 function scopeSingleSelector(sel: string, scope: string): string {
   if (!sel) return sel;
+  sel = normalizeLegacyChatActionSelector(sel);
   const lower = sel.toLowerCase();
   // Replace body/html/:root with the scope selector
   if (lower === "body" || lower === "html" || lower === ":root") {
